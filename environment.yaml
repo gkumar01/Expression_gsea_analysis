@@ -1,0 +1,11 @@
+name: expression_analysis
+channels:
+  - defaults
+  - conda-forge
+  - bioconda
+dependencies:
+  - python>=3.9,<3.13
+  - r-base==4.4.3
+  - bioconductor-fgsea
+  - pip:
+    - -r requirements.txt
