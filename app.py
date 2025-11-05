@@ -9,6 +9,11 @@ import logging
 logger = logging.getLogger('my_app_logger')
 logger.setLevel(logging.DEBUG)
 
+def test_function():
+    msg='{}'.format("Hello")
+    
+    return msg
+
 
 def run_app():
     retcode = 0
@@ -17,16 +22,15 @@ def run_app():
     files = st.file_uploader("Choose file:",
                              type="tsv",
                              accept_multiple_files=False)
-    # container = st.container(border=True, gap='medium', height=200)
+    
     tab_button = st.container(horizontal=True, 
                               border=False,
                               horizontal_alignment="left",
                               height=200)
-    tab_button.button(f"Reactome Pathway GSEA")
-    tab_button.button(f"miSigDB Pathway GSEA")            
-    # tab_button.button(f"t-sne")
-
-
+    d = tab_button.button(f"Reactome Pathway GSEA" , on_click=test_function)
+    st.write(f"{d}")
+    tab_button.button(f"miSigDB Pathway GSEA", on_click=test_function)
+    
     return retcode
 
 
