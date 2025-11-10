@@ -5,16 +5,15 @@ import sys
 import streamlit as st
 import numpy as np
 import logging
-
-from orchestrator import get_pathway
+from utility.orchestrator import trigger_run
 
 logger = logging.getLogger('my_app_logger')
 logger.setLevel(logging.DEBUG)
 
 
-def clear_multi(*pathways):
+def clear_multi(*args):
+    trigger_run(args)
     st.session_state.multiselect = []
-    st.write("Hello from the function! {}".format(pathways))
     return
 
 
@@ -55,12 +54,6 @@ def run_app():
                                   default=list(button_text), 
                                   on_change=multi_change,  
                                   key='my_multiselect_key')
-    # st.write(selected_btn)
-    # Check the session state value
-    # if st.session_state['my_multiselect_key']:
-    #     st.write("Selected Pathways:", st.session_state['my_multiselect_key'])
-    # else:
-    #     st.write("No Pathways selected:")
 
     st.button("Run", on_click=clear_multi, args=list(st.session_state['my_multiselect_key']))
 
