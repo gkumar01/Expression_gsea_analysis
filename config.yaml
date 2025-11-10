@@ -1,0 +1,15 @@
+KEGG:
+  BACKGROUND_DATA:
+  R_SCRIPT: './r_scripts/pathway_enrihment_script.R'
+
+REACTOME:
+  BACKGROUND_DATA:
+  R_SCRIPT: './r_scripts/pathway_enrihment_script.R'
+
+MSig:
+  BACKGROUND_DATA:
+  R_SCRIPT: './r_scripts/pathway_enrihment_script.R'
+
+IMMUNESig:
+  BACKGROUND_DATA:
+  R_SCRIPT: './r_scripts/pathway_enrihment_script.R'

@@ -4,15 +4,18 @@ import os
 import sys
 import streamlit as st
 import numpy as np
-import logging 
+import logging
+
+from orchestrator import get_pathway
 
 logger = logging.getLogger('my_app_logger')
 logger.setLevel(logging.DEBUG)
 
-def test_function():
-    msg='{}'.format("Hello")
-    
-    return msg
+
+def clear_multi(*pathways):
+    st.session_state.multiselect = []
+    st.write("Hello from the function! {}".format(pathways))
+    return
 
 
 def run_app():
@@ -20,17 +23,48 @@ def run_app():
 
     st.title("Upload Expression tab seperated expression File containing TPM values")
     files = st.file_uploader("Choose file:",
-                             type="tsv",
+                             type=['tsv','csv'],
                              accept_multiple_files=False)
     
-    tab_button = st.container(horizontal=True, 
-                              border=False,
-                              horizontal_alignment="left",
-                              height=200)
-    d = tab_button.button(f"Reactome Pathway GSEA" , on_click=test_function)
-    st.write(f"{d}")
-    tab_button.button(f"miSigDB Pathway GSEA", on_click=test_function)
+    button_text = ['KEGG', 'REACTOME', 'MSig', 'IMMUNESig']
+
+    if "all_option" not in st.session_state:
+        st.session_state.all_option = True
+        st.session_state.selected_options = button_text
+
+    def multi_change():
+    # this runs BEFORE the rest of the script when a change is detected
+    # from your selectbox to set checkbox
+        if len(st.session_state.selected_options) == 4:
+            st.session_state.all_option = True
+        else:
+            st.session_state.all_option = False
+        return
     
+    
+    st.markdown("""
+    <style>
+        .stMultiSelect > label {
+            font-size: 150%; 
+            font-weight: bold;
+            color: blue;
+        } 
+    </style>
+    """, unsafe_allow_html=True)
+    selected_btn = st.multiselect('Select Pathways:', button_text, 
+                                  default=list(button_text), 
+                                  on_change=multi_change,  
+                                  key='my_multiselect_key')
+    # st.write(selected_btn)
+    # Check the session state value
+    # if st.session_state['my_multiselect_key']:
+    #     st.write("Selected Pathways:", st.session_state['my_multiselect_key'])
+    # else:
+    #     st.write("No Pathways selected:")
+
+    st.button("Run", on_click=clear_multi, args=list(st.session_state['my_multiselect_key']))
+
+
     return retcode
 
 
