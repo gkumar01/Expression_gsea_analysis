@@ -62,7 +62,7 @@ def run_app():
 
 
 if __name__ == '__main__':
-    # '''streamlit run app.py '''
+    # """ USAGE: streamlit run app.py """
 
     try:
         retcode = run_app()
