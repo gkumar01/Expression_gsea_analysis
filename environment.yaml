@@ -7,6 +7,8 @@ dependencies:
   - python>=3.9,<3.13
   - r-base==4.4.3
   - r-optparse
+  - r-tidyverse
+  - r-dplyr
   - bioconductor-fgsea
   - pip:
     - -r requirements.txt

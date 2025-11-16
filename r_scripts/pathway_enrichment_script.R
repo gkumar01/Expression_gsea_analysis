@@ -1,6 +1,7 @@
 library(optparse)
 library(fgsea)
 library(ggplot2)
+library(dplyr)
 rm(list = ls(all.names = TRUE))
 
 
@@ -15,6 +16,7 @@ matrix_to_list <- function(pws){
 
 ## Function: prepare_gmt --------------------------------------
 prepare_gmt <- function(gmt_file, genes_in_data, savefile = FALSE){
+  print(gmt_file)
   # for debug
   #file <- gmt_files[1]
   #genes_in_data <- df$gene_symbol
@@ -23,6 +25,7 @@ prepare_gmt <- function(gmt_file, genes_in_data, savefile = FALSE){
   gmt <- gmtPathways(gmt_file)
   hidden <- unique(unlist(gmt))
   
+  #print(names(gmt)) # gene_symbol
   # Convert gmt file to a matrix with the genes as rows and for each go annotation (columns) the values are 0 or 1
   mat <- matrix(NA, dimnames = list(hidden, names(gmt)),
                 nrow = length(hidden), ncol = length(gmt))
@@ -76,7 +79,7 @@ print(opt)
 tpm_expression_tbl <- read.table(opt$infile, 
                               header=TRUE,
                               colClasses = c("character", "numeric"), 
-                              sep="\t", stringsAsFactor=TRUE)
+                              sep="\t", stringsAsFactor=FALSE)
 
 print(head(tpm_expression_tbl))
 print(dim(tpm_expression_tbl))
@@ -84,22 +87,34 @@ print(dim(tpm_expression_tbl))
 expression_gene_list <- unique(tpm_expression_tbl$Gene)
 bg_genes <- prepare_gmt(opt$pathway, expression_gene_list, savefile = FALSE)
 print(length(bg_genes))
+print(head(bg_genes))
 
+# mean_val <- round(mean(tpm_expression_tbl$TPM),4)
+# sd_val <- round(sd(tpm_expression_tbl$TPM),4)
+# cat(paste0("Mean:",mean_val," STD:",sd_val,"\n"))
+# tpm_expression_tbl$z_score <- sapply(tpm_expression_tbl$TPM, function(x){ (x - mean_val)/ sd_val})
 
-mean_val <- round(mean(tpm_expression_tbl$TPM),4)
-sd_val <- round(sd(tpm_expression_tbl$TPM),4)
-cat(paste0("Mean:",mean_val," STD:",sd_val,"\n"))
-tpm_expression_tbl$z_score <- sapply(tpm_expression_tbl$TPM, function(x){ (x - mean_val)/ sd_val})
+# Z-score normalization is considered a centering and variance stabilization method.
+tpm_log = sapply(tpm_expression_tbl$TPM, function(x){log2(x + 1)})
+tpm_log_median_val = round(median(tpm_log),4)
+tpm_log_sd_val = round(sd(tpm_log),4)
+tpm_expression_tbl$z_score <- sapply(tpm_log, function(x){ (x - tpm_log_median_val)/ tpm_log_sd_val})
 tpm_expression_tbl$p_val <-  2*pnorm(abs(tpm_expression_tbl$z_score), lower.tail=FALSE) # Two-tail
 tpm_expression_tbl$rank <- sign(tpm_expression_tbl$z_score)*(-log10(tpm_expression_tbl$p_val)) 
-
-
-tpm_expression_tbl <- tpm_expression_tbl[order(tpm_expression_tbl$rank, decreasing = TRUE),]
-rownames(tpm_expression_tbl) <- NULL
+# print(head(tpm_expression_tbl))
+# print(dim(tpm_expression_tbl))
+# Remove duplicate genes and keep 
+# tpm_expression_tbl <- tpm_expression_tbl %>% distinct(Gene, .keep_all=TRUE) %>% arrange(rank)
+tpm_expression_tbl <- tpm_expression_tbl[order(tpm_expression_tbl$Gene,-tpm_expression_tbl$rank),]
+# print(head(tpm_expression_tbl))
+tpm_expression_tbl <- tpm_expression_tbl[!duplicated(tpm_expression_tbl$Gene),]
+tpm_expression_tbl <- tpm_expression_tbl[order(-tpm_expression_tbl$rank),]
 print(head(tpm_expression_tbl))
+print(dim(tpm_expression_tbl))
+
 ## It seems like some genes have a ranking of infinity. 
-##This is due to the fact that some p-values were really small, 
-##so computing -log10(p-value) returned infinity.
+## This is due to the fact that some p-values were really small, 
+## so computing -log10(p-value) returned infinity.
 max_rank <- max(tpm_expression_tbl$rank[is.finite(tpm_expression_tbl$rank)])
 min_rank <- min(tpm_expression_tbl$rank[is.finite(tpm_expression_tbl$rank)])
 print(max_rank)
@@ -109,12 +124,14 @@ tpm_expression_tbl$rank[which(tpm_expression_tbl$rank < min_rank)] = min_rank * 
 
 print(head(tpm_expression_tbl, 3))
 print(tail(tpm_expression_tbl, 3))
+print(head(bg_genes))
 
-
-# print(head(bg_genes))
+gene_rank=as.vector(tpm_expression_tbl$rank)
+names(gene_rank)=tpm_expression_tbl$Gene
+print(head(gene_rank))
 
 GSEA_result <- fgseaMultilevel(pathways = bg_genes, # List of gene sets to check
-                 stats = tpm_expression_tbl$rank,
+                 stats = gene_rank, #Name vector
                  scoreType = 'std', # in this case we have both pos and neg rankings. if only pos or neg, set to 'pos', 'neg'
                  minSize = 50,
                  maxSize = 500,
