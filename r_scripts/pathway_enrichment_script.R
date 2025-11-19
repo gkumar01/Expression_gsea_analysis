@@ -2,6 +2,7 @@ library(optparse)
 library(fgsea)
 library(ggplot2)
 library(dplyr)
+library(data.table)
 rm(list = ls(all.names = TRUE))
 
 
@@ -17,9 +18,6 @@ matrix_to_list <- function(pws){
 ## Function: prepare_gmt --------------------------------------
 prepare_gmt <- function(gmt_file, genes_in_data, savefile = FALSE){
   print(gmt_file)
-  # for debug
-  #file <- gmt_files[1]
-  #genes_in_data <- df$gene_symbol
   
   # Read in gmt file
   gmt <- gmtPathways(gmt_file)
@@ -60,7 +58,19 @@ option_list <- list(
         default=FALSE
     ),
     make_option(
-        c("-o", "--outfile"),
+        c("-t", "--type"),
+        type="character",
+        action="store_true",
+        default=FALSE
+    ),
+    make_option(
+        c("-o", "--outdir"),
+        type="character",
+        action="store_true",
+        default=FALSE
+    ),
+    make_option(
+        c("-l", "--label"),
         type="character",
         action="store_true",
         default=FALSE
@@ -135,7 +145,35 @@ GSEA_result <- fgseaMultilevel(pathways = bg_genes, # List of gene sets to check
                  scoreType = 'std', # in this case we have both pos and neg rankings. if only pos or neg, set to 'pos', 'neg'
                  minSize = 50,
                  maxSize = 500,
-                 eps = 1e-10,
+                 eps = 0,
                  nPermSimple = 10000)
 
-print(head(GSEA_result))
+GSEA_result <- GSEA_result[order(padj)]
+GSEA_result <- na.omit(GSEA_result)
+data.table::fwrite(GSEA_result,
+  file=paste0(opt$outdir,'/',opt$label,'.tsv'),
+  sep = "\t", sep2 = c("", " ", ""), 
+)
+
+# print(head(GSEA_result))
+
+# topPathwaysUp <- GSEA_result[ES > 0][head(order(pval), n = 15), pathway]
+# topPathwaysDown <- GSEA_result[ES < 0][head(order(pval), n = 15), pathway]
+# topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
+
+# print(topPathways)
+
+# # Select only independent pathways, removing redundancies/similar pathways
+# collapsedPathways <- collapsePathways(GSEA_result[order(pval)][pval < 0.05], bg_genes, gene_rank)
+# mainPathways <- GSEA_result[pathway %in% collapsedPathways$mainPathways][order(-NES), pathway]
+
+# out_enrichment_fig = paste0(opt$outdir,'/',opt$label,'.png')
+# png(out_enrichment_fig, width = 800, height = 600, units = "px", res = 150)
+# plotEnrichment(bg_genes[[head(GSEA_result[order(padj), ], 1)$pathway]],
+#                gene_rank) + 
+#   labs(title = head(GSEA_result[order(padj), ], 1)$pathway)
+# dev.off()
+
+# png(gsub('.png','-1.png',opt$outfile), width = 800, height = 600, units = "px", res = 150)
+# plotGseaTable(bg_genes[mainPathways], gene_rank, GSEA_result, gseaParam = 0.5)
+# dev.off()
