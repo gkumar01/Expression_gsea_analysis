@@ -66,15 +66,21 @@ def process_argv(args):
 
 
 def execute_command(command):
-    process = subprocess.Popen(command, 
+    logger.info(command) 
+    proc = subprocess.Popen(command, 
                                stdout=subprocess.PIPE, 
-                               stderr=subprocess.PIPE)
-    stdout, stderr = process.communicate()
-    
-    if process.returncode == 0:
-        print(f"Command executed successfully: {stdout.decode()}")
-    else:
-        print(f"Error: {stderr.decode()}")
+                               stderr=subprocess.STDOUT,
+                               shell=True
+                               )
+    try:
+        stdout, stderr = proc.communicate()
+        if proc.returncode != 0:
+            logger.info(f"Command failed with exit code {proc.returncode}. Error: {stderr}")
+        else:
+            logger.info(f"Standard Output:{stdout}")
+            logger.info(f"Standard Error:{stderr}")
+    except Exception as e:
+        logger.info(f"Error:{e}")
 
 
 def trigger_run(args=None):
@@ -99,12 +105,10 @@ def trigger_run(args=None):
             [os.path.basename(run_info.input_file).replace('.tsv',''), type]                        
         )
 
-        # logger.info(output_label)
-        cmd = f"{R_EXE} {CONFIG['R_SCRIPT']['pwy_script']} "
+        cmd = f"{R_EXE} --vanilla {CONFIG['R_SCRIPT']['pwy_script']} "
         cmd += f"--infile {run_info.input_file} --type {type} "
-        cmd += f"--pathway {CONFIG[type]['PATHWAY_RESOURCE']} --label {output_label}"
-        cmd += f"--outdir {run_info.output_dir}"
-        logger.info(cmd)
+        cmd += f"--pathway {CONFIG[type]['PATHWAY_RESOURCE']} --label {output_label} "
+        cmd += f"--outdir {run_info.output_dir} "
         execute_command(cmd)
 
     return ret_code
@@ -114,10 +118,10 @@ if __name__ == '__main__':
     """
     usage:
     python3 ./utility/orchestrator.py \
-        --config-file ./config.ini \
-        --input-file ./input_data/SRR1027171_tpm.tsv  \
+        --config-file config.ini \
+        --input-file input_data/SRR1027171_tpm.tsv  \
         --pathway-types KEGG REACTOME \
-        --output-dir ./output_data/ \
+        --output-dir results \
     """
     
     try:

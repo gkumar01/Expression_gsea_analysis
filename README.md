@@ -58,5 +58,8 @@ https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE52194
 
 ## Create Sample TPM files for pathway enrichment
 ```
-1. utility/create_sample_data.ipynb
+check utility/create_sample_data.ipynb
+
+Note: TPM data is left skewed, hence TPM values needs log tranformation to calculate z_score for ranking (r_scripts/pathway_enrichment_script.R)
 ```
+### Percentile dataset created using 17 Breast cancer samples as a background for plotting sample specific NES (Normalized Enrichment Score) to higlight 10 Ten enriched pathway.
