@@ -4,27 +4,58 @@ import os
 import sys
 import streamlit as st
 import numpy as np
+import pandas as pd
 import logging
-from utility.orchestrator import trigger_run
-
-logger = logging.getLogger('my_app_logger')
-logger.setLevel(logging.DEBUG)
+import io
+import zipfile
 
 
-def clear_multi(*args):
-    trigger_run(args)
+from utility.orchestrator import execute_command
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+config_file = '/'.join([os.getcwd(),'config.ini'])
+
+
+@st.cache_resource
+def clear_multi(**kwargs):
+    # print(kwargs)
+    # 'pathway-types'=kwargs["pathway_type"])
+    pathway_type = ' '.join(kwargs["pathway_type"])
+    cmd = f'python3 ./utility/orchestrator.py --config-file {config_file} --pathway-types {pathway_type} '
+    cmd += f'--input-file {kwargs["uploaded_file"]} --output-dir ./fig_out'
+    execute_command(cmd)
+
+    output_zip_file = "data.zip"
+    with zipfile.ZipFile(output_zip_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        for pathway in kwargs["pathway_type"]:
+            file_name = f'{os.path.basename(kwargs["uploaded_file"])}'.replace('.tsv',f'_{pathway}.pdf')
+            pdf_file = '/'.join(['./fig_out',file_name])
+            zip_file.write(pdf_file,file_name)
     st.session_state.multiselect = []
-    return
+    st.session_state.data_to_download = output_zip_file
 
 
 def run_app():
     retcode = 0
 
     st.title("Upload Expression tab seperated expression File containing TPM values")
-    files = st.file_uploader("Choose file:",
+    uploaded_file = st.file_uploader("Choose file:",
                              type=['tsv','csv'],
                              accept_multiple_files=False)
-    
+    file_path = None
+    if uploaded_file is not None:
+        file_path = os.path.join('./uploaded_files/', uploaded_file.name)
+        with open(file_path, "wb") as f:
+            f.write(uploaded_file.getbuffer())
+        st.write("Filename:", uploaded_file.name)
+
     button_text = ['KEGG', 'REACTOME', 'MSig', 'IMMUNESig']
 
     if "all_option" not in st.session_state:
@@ -55,8 +86,19 @@ def run_app():
                                   on_change=multi_change,  
                                   key='my_multiselect_key')
 
-    st.button("Run", on_click=clear_multi, args=list(st.session_state['my_multiselect_key']))
-
+    st.button(
+        "Run", on_click=clear_multi, kwargs=
+        {'pathway_type': list(st.session_state['my_multiselect_key']),
+         'uploaded_file': file_path
+         })
+    
+    if "data_to_download" in st.session_state:
+        st.download_button(
+            label="Download Results Zip files for pathways",
+            data="./data.zip",
+            file_name="data.zip" ,
+            mime="application/zip"
+        )
 
     return retcode
 

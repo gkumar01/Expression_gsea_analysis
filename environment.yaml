@@ -9,6 +9,7 @@ dependencies:
   - r-optparse
   - r-tidyverse
   - r-dplyr
+  - r-gridextra
   - bioconductor-fgsea
   - pip:
     - -r requirements.txt
