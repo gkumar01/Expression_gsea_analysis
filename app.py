@@ -22,24 +22,28 @@ logger.setLevel(logging.INFO)
 
 config_file = '/'.join([os.getcwd(),'config.ini'])
 
-
-@st.cache_resource
-def clear_multi(**kwargs):
+# @st.cache_data
+def run_orchestrator(**kwargs):
     # print(kwargs)
-    # 'pathway-types'=kwargs["pathway_type"])
     pathway_type = ' '.join(kwargs["pathway_type"])
     cmd = f'python3 ./utility/orchestrator.py --config-file {config_file} --pathway-types {pathway_type} '
     cmd += f'--input-file {kwargs["uploaded_file"]} --output-dir ./fig_out'
-    execute_command(cmd)
+    # execute_command(cmd)
 
-    output_zip_file = "data.zip"
-    with zipfile.ZipFile(output_zip_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
+    output_zip_file = "/".join([os.getcwd(),"data.zip"])
+    # zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(
+        output_zip_file, mode="w", compression=zipfile.ZIP_DEFLATED
+        ) as zip_file:
         for pathway in kwargs["pathway_type"]:
             file_name = f'{os.path.basename(kwargs["uploaded_file"])}'.replace('.tsv',f'_{pathway}.pdf')
             pdf_file = '/'.join(['./fig_out',file_name])
             zip_file.write(pdf_file,file_name)
+
     st.session_state.multiselect = []
-    st.session_state.data_to_download = output_zip_file
+    
+    st.session_state.data_to_download = True
+    return output_zip_file
 
 
 def run_app():
@@ -56,7 +60,7 @@ def run_app():
             f.write(uploaded_file.getbuffer())
         st.write("Filename:", uploaded_file.name)
 
-    button_text = ['KEGG', 'REACTOME', 'MSig', 'IMMUNESig']
+    button_text = ['KEGG', 'REACTOME', 'IMMUNESig']
 
     if "all_option" not in st.session_state:
         st.session_state.all_option = True
@@ -86,19 +90,24 @@ def run_app():
                                   on_change=multi_change,  
                                   key='my_multiselect_key')
 
+    # if 'data_to_download' not in st.session_state:
+    #     st.session_state['data_to_download'] = None
+
     st.button(
-        "Run", on_click=clear_multi, kwargs=
+        "Run", on_click=run_orchestrator, kwargs=
         {'pathway_type': list(st.session_state['my_multiselect_key']),
          'uploaded_file': file_path
-         })
+         }
+    )
     
-    if "data_to_download" in st.session_state:
-        st.download_button(
-            label="Download Results Zip files for pathways",
-            data="./data.zip",
-            file_name="data.zip" ,
-            mime="application/zip"
-        )
+    if st.session_state.Run:
+        with open(st.session_state.data_to_download,'rb') as fl:
+            st.download_button(
+                label="Download Results Zip files for pathways",
+                data=fl,
+                file_name="data.zip",
+                mime="application/zip"
+                )
 
     return retcode
 
