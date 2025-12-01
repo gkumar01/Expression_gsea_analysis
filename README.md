@@ -63,3 +63,16 @@ check utility/create_sample_data.ipynb
 Note: TPM data is left skewed, hence TPM values needs log tranformation to calculate z_score for ranking (r_scripts/pathway_enrichment_script.R)
 ```
 ### Percentile dataset created using 17 Breast cancer samples as a background for plotting sample specific NES (Normalized Enrichment Score) to higlight 10 Ten enriched pathway.
+```
+1. KEGG: ./percentile_data/KEGG_BreastCancer_percentile.csv
+2. REACTOME: ./percentile_data/REACTOME_BreastCancer_percentile.csv
+3. IMMUNESig: ./percentile_data/IMMUNESig_BreastCancer_percentile.csv
+
+```
+
+## App Generates Enriched Pathways for each sample plotted on the background density NES:
+
+- [KEGG enriched pathways for sample SRR1027183](./fig_out/SRR1027183_tpm_KEGG.pdf)
+
+- [REACTOME enriched pathways for sample SRR1027183](./fig_out/SRR1027183_tpm_REACTOME.pdf)
+ 
